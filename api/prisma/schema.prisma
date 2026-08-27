@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  username String @unique
+  password String // Plaintext for portfolio demo purposes
+  role     String // 'Manager', 'QC', 'Operator'
+  fullName String @map("full_name")
+
+  @@map("users")
+}
+
+model Item {
+  itemCode    String   @id @map("item_code")
+  name        String
+  category    String
+  safetyStock Int      @map("safety_stock")
+  uom         String
+  price       Float    @default(0)
+  batches     Batch[]
+
+  @@map("item")
+}
+
+model Batch {
+  batchNumber String       @id @map("batch_number")
+  itemCode    String       @map("item_code")
+  mfgDate     DateTime     @map("mfg_date")
+  expDate     DateTime     @map("exp_date")
+  qcStatus    String       @map("qc_status") // Approved, Quarantined, Rejected
+  currentQty  Float        @map("current_qty")
+  
+  item        Item         @relation(fields: [itemCode], references: [itemCode])
+  transactions Transaction[]
+
+  @@map("batch")
+}
+
+model Transaction {
+  trxId       Int      @id @default(autoincrement()) @map("trx_id")
+  batchNumber String   @map("batch_number")
+  type        String   // IN, OUT, ADJUST
+  qty         Float
+  trxDate     DateTime @default(now()) @map("trx_date")
+  operatorId  String   @map("operator_id")
+
+  batch       Batch    @relation(fields: [batchNumber], references: [batchNumber])
+
+  @@map("transaction_history")
+}

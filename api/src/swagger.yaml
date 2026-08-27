@@ -1,0 +1,85 @@
+openapi: 3.0.0
+info:
+  title: Raw Material Inventory API
+  description: API for managing paint factory raw material inventory, batches, and QA statuses.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+paths:
+  /api/inventory:
+    get:
+      summary: Get current active inventory
+      description: Returns all batches with quantity > 0, ordered by expiration date (FEFO).
+      responses:
+        '200':
+          description: A list of active batches
+  
+  /api/inventory/receive:
+    post:
+      summary: Receive a new batch of raw materials
+      description: Registers a new incoming batch (initial QC status 'Quarantined').
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiveRequest'
+      responses:
+        '201':
+          description: Batch successfully received
+
+  /api/inventory/issue:
+    post:
+      summary: Issue materials to production
+      description: Decreases batch quantity. Fails if batch is not 'Approved'.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueRequest'
+      responses:
+        '200':
+          description: Stock successfully issued
+        '400':
+          description: Validation error (e.g., QC not approved, insufficient qty)
+
+  /api/qc/approve:
+    put:
+      summary: Approve or Reject a Quarantined Batch
+      description: Updates the QC status of a batch.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QcRequest'
+      responses:
+        '200':
+          description: QC Status updated successfully
+
+components:
+  schemas:
+    ReceiveRequest:
+      type: object
+      properties:
+        itemCode: { type: string }
+        batchNumber: { type: string }
+        mfgDate: { type: string, format: date-time }
+        expDate: { type: string, format: date-time }
+        qty: { type: number }
+        operatorId: { type: string }
+        
+    IssueRequest:
+      type: object
+      properties:
+        batchNumber: { type: string }
+        qty: { type: number }
+        operatorId: { type: string }
+
+    QcRequest:
+      type: object
+      properties:
+        batchNumber: { type: string }
+        status: { type: string, enum: [Approved, Rejected] }

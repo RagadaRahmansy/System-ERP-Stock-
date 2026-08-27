@@ -1,0 +1,47 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<h2>Dashboard Inventaris (Sistem Peringatan FEFO)</h2>
+<p class="text-muted">Menampilkan stok bahan baku aktif, diurutkan berdasarkan tanggal kedaluwarsa terdekat (First Expired First Out).</p>
+
+<table class="table table-bordered table-striped mt-3">
+    <thead class="table-primary">
+        <tr>
+            <th>No. Batch</th>
+            <th>Nama Bahan Baku</th>
+            <th>Kategori</th>
+            <th>Kuantitas (Sisa)</th>
+            <th>Status QC</th>
+            <th>Tgl Kedaluwarsa</th>
+            <th>Status Stok</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for batch in batches %}
+        <tr>
+            <td><strong>{{ batch.batch_number }}</strong></td>
+            <td>{{ batch.name }}</td>
+            <td>{{ batch.category }}</td>
+            <td>{{ batch.current_qty }} {{ batch.uom }}</td>
+            <td>
+                {% if batch.qc_status == 'Approved' %}
+                    <span class="badge bg-success">{{ batch.qc_status }}</span>
+                {% elif batch.qc_status == 'Quarantined' %}
+                    <span class="badge bg-warning text-dark">{{ batch.qc_status }}</span>
+                {% else %}
+                    <span class="badge bg-danger">{{ batch.qc_status }}</span>
+                {% endif %}
+            </td>
+            <td>{{ batch.exp_date }}</td>
+            <td>
+                {% if batch.current_qty <= batch.safety_stock %}
+                    <span class="text-danger fw-bold">⚠ Safety Stock (Reorder!)</span>
+                {% else %}
+                    <span class="text-success">Aman</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
